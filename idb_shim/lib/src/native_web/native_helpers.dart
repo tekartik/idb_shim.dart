@@ -94,7 +94,7 @@ Stream<Cursor> storeOpenKeyCursor(
   }
   idb.IDBRequest request;
   if (direction == null) {
-    // FIXME: Passing in 'next' should be unnecessary.
+    // Passing in 'next' should be unnecessary.
     request = objectStore.openKeyCursor(toNativeQuery(keyOrRange), 'next');
   } else {
     request = objectStore.openKeyCursor(toNativeQuery(keyOrRange), direction);
