@@ -1,4 +1,4 @@
-// ignore_for_file: invalid_use_of_visible_for_testing_member
+// ignore_for_file: invalid_use_of_visible_for_testing_member, experimental_member_use
 
 library;
 
@@ -83,39 +83,47 @@ void defineTests(TestContext ctx) {
     // sembast keeps only the last write of a record in a transaction: the
     // same record twice in one write only comes from jdb addEntries. With 3
     // entries both are in the same batch, with 40 in two batches (32 per
-    // batch in idb_shim).
-    for (var count in [3, 40]) {
-      test('a record twice in one write of $count entries', () async {
-        var name = ctx.dbName;
-        await ctx.factory.deleteDatabase(name);
-        var jdb = await JdbFactoryIdb(
-          ctx.factory,
-        ).open(name, DatabaseOpenOptions());
-        var mainStore = sembast.StoreRef<int, String>.main();
-        var entries = [
-          JdbRawWriteEntry(value: 'first', record: mainStore.record(1)),
-          for (var i = 2; i < count; i++)
-            JdbRawWriteEntry(value: 'v$i', record: mainStore.record(i)),
-          JdbRawWriteEntry(value: 'last', record: mainStore.record(1)),
-        ];
-        try {
-          await jdb.addEntries(entries);
-          // Revisions in the order of the entries.
-          expect(entries.map((entry) => entry.revision), [
-            for (var i = 1; i <= count; i++) i,
-          ]);
-          // The second write of record 1 replaced its first entry.
-          var read = (await jdb.entries.toList()).cast<JdbReadEntry>();
-          expect(read.map((entry) => entry.id), [
-            for (var i = 2; i <= count; i++) i,
-          ]);
-          expect(read.where((entry) => entry.record.key == 1), hasLength(1));
-          expect(read.last.record.key, 1);
-          expect(read.last.value, 'last');
-        } finally {
-          jdb.close();
-        }
-      });
+    // batch by default), with a batch size of 1 each entry is its own batch.
+    for (var batchSize in [jdbIdbWriteBatchSizeDefault, 1, 2, 1000]) {
+      for (var count in [3, 40]) {
+        test(
+          'a record twice in one write of $count entries, batch size $batchSize',
+          () async {
+            var name = ctx.dbName;
+            await ctx.factory.deleteDatabase(name);
+            var jdbFactory = JdbFactoryIdb(ctx.factory)
+              ..writeBatchSize = batchSize;
+            var jdb = await jdbFactory.open(name, DatabaseOpenOptions());
+            var mainStore = sembast.StoreRef<int, String>.main();
+            var entries = [
+              JdbRawWriteEntry(value: 'first', record: mainStore.record(1)),
+              for (var i = 2; i < count; i++)
+                JdbRawWriteEntry(value: 'v$i', record: mainStore.record(i)),
+              JdbRawWriteEntry(value: 'last', record: mainStore.record(1)),
+            ];
+            try {
+              await jdb.addEntries(entries);
+              // Revisions in the order of the entries.
+              expect(entries.map((entry) => entry.revision), [
+                for (var i = 1; i <= count; i++) i,
+              ]);
+              // The second write of record 1 replaced its first entry.
+              var read = (await jdb.entries.toList()).cast<JdbReadEntry>();
+              expect(read.map((entry) => entry.id), [
+                for (var i = 2; i <= count; i++) i,
+              ]);
+              expect(
+                read.where((entry) => entry.record.key == 1),
+                hasLength(1),
+              );
+              expect(read.last.record.key, 1);
+              expect(read.last.value, 'last');
+            } finally {
+              jdb.close();
+            }
+          },
+        );
+      }
     }
   });
 }

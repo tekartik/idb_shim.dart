@@ -291,6 +291,34 @@ void defineTests(TestContext ctx) {
       }
     });
 
+    test('no version while open at version 2', () async {
+      await setupDeleteDb();
+      var database = await idbFactory.open(
+        dbName,
+        version: 2,
+        onUpgradeNeeded: (e) {
+          e.database.createObjectStore(testStoreName);
+        },
+      );
+      var txn = database.transaction(testStoreName, idbModeReadWrite);
+      await txn.objectStore(testStoreName).put('value', 'key');
+      await txn.completed;
+
+      // Opened again without a version: at its current version, as IndexedDB
+      // does (idb_sqflite opened it at version 1 when already open in the
+      // process, a read then failed with 'database upgraded from 1 to 2').
+      var other = await idbFactory.open(dbName);
+      try {
+        expect(other.version, 2);
+        txn = other.transaction(testStoreName, idbModeReadOnly);
+        expect(await txn.objectStore(testStoreName).getObject('key'), 'value');
+        await txn.completed;
+      } finally {
+        other.close();
+        database.close();
+      }
+    });
+
     test('version 2 then downgrade', () async {
       await setupDeleteDb();
       var initCalled = false;
