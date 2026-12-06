@@ -27,6 +27,7 @@ import 'indexeddb_2_test.dart' as indexeddb_2_test;
 import 'indexeddb_3_test.dart' as indexeddb_3_test;
 import 'indexeddb_4_test.dart' as indexeddb_4_test;
 import 'indexeddb_5_test.dart' as indexeddb_5_test;
+import 'jdb_write_test.dart' as jdb_write_test;
 import 'key_order_test.dart' as key_order_test;
 import 'key_range_test.dart' as key_range_test;
 import 'native_value_test.dart' as native_value_test;
@@ -94,6 +95,7 @@ void defineAllTests(TestContext ctx) {
   review_regression_test.defineTests(ctx);
   review_regression_level3_test.defineTests(ctx);
   idbSandboxTests(ctx);
+  jdb_write_test.defineTests(ctx);
   defineAllSdbTests(ctx);
 
   group('indexeddb_1', () {

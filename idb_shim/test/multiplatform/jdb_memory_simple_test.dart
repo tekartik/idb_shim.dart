@@ -5,13 +5,9 @@ import 'package:idb_shim/idb_jdb.dart';
 import 'package:sembast/sembast.dart';
 import 'package:test/test.dart';
 
-import 'jdb_write_test_common.dart';
-
 Future main() async {
   var jdbFactory = jdbFactoryIdbMemory;
   var factory = DatabaseFactoryJdb(jdbFactory);
-
-  defineJdbWriteTests(factory);
 
   group('idb_mem', () {
     test('open', () async {
