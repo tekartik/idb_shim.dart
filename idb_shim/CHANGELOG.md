@@ -1,3 +1,9 @@
+## 2.11.4
+
+* jdb (sembast over IndexedDB, used by sembast_web): the writes of a transaction are issued in
+  batches instead of one request at a time, faster large writes on the web (#79, thanks to
+  [@aerotech-vadb](https://github.com/aerotech-vadb))
+
 ## 2.11.3
 
 * Requires sembast 3.10.1: `getAll` / `getAllKeys` with a count in a transaction that changed
