@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:idb_shim/idb_shim.dart';
 import 'package:idb_shim/idb_shim.dart' as idb;
@@ -155,14 +156,9 @@ class JdbDatabaseIdb implements jdb.JdbDatabase {
     return (await infoStore.getObject(idbRevisionKey)) as int?;
   }
 
-  /// How many entries [_txnAddEntries] makes its requests for at once.
-  ///
-  /// The requests of a batch, and the answers to them, run on the thread
-  /// without a frame between them: a 5 000-entry write made in one go held it
-  /// for over half a second in Chrome, and a page stopped drawing meanwhile.
-  /// At this size the same write dropped no more frames there than one made
-  /// a request at a time, and took less than half as long.
-  static const _entriesPerBatch = 32;
+  /// How many entries [_txnAddEntries] makes its requests for at once
+  /// ([JdbFactoryIdb.writeBatchSize], at least 1).
+  int get _entriesPerBatch => max(1, _factory.writeBatchSize);
 
   // Return the last entryId
   //
@@ -190,14 +186,15 @@ class JdbDatabaseIdb implements jdb.JdbDatabase {
 
   /// At most [_entriesPerBatch] entries of [list] from [start] on, up to the
   /// first that writes a record the batch already holds.
-  static List<jdb.JdbWriteEntryEncoded> _batchFrom(
+  List<jdb.JdbWriteEntryEncoded> _batchFrom(
     List<jdb.JdbWriteEntryEncoded> list,
     int start,
   ) {
     var records = <(String, Object)>{};
     var end = start;
+    var entriesPerBatch = _entriesPerBatch;
     while (end < list.length &&
-        end - start < _entriesPerBatch &&
+        end - start < entriesPerBatch &&
         records.add((list[end].storeName, list[end].recordKey))) {
       end++;
     }

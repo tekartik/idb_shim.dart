@@ -3,6 +3,8 @@
 * jdb (sembast over IndexedDB, used by sembast_web): the writes of a transaction are issued in
   batches instead of one request at a time, faster large writes on the web (#79, thanks to
   [@aerotech-vadb](https://github.com/aerotech-vadb))
+* jdb: `JdbFactoryIdb.writeBatchSize` (experimental) sets how many entries a write issues at once
+  (`jdbIdbWriteBatchSizeDefault`, 32)
 
 ## 2.11.3
 
