@@ -25,10 +25,12 @@ class TransactionNative extends TransactionNativeBase {
   late final Completer _completer = () {
     var completer = Completer<JSAny?>.sync();
     idbTransaction.onerror = (idb.Event event) {
-      if (!completer.isCompleted) {
-        completer.completeError(
-          DatabaseErrorNative.domException(idbTransaction.error!),
-        );
+      // The error event of a failed request bubbles here before the
+      // transaction aborts: the transaction has no error yet (it gets the
+      // one of the request when it aborts, onabort follows).
+      var error = idbTransaction.error;
+      if (error != null && !completer.isCompleted) {
+        completer.completeError(DatabaseErrorNative.domException(error));
       }
     }.toJS;
     idbTransaction.onabort = (idb.Event event) {
