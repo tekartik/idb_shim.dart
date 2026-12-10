@@ -142,6 +142,39 @@ lower than the stored one: it fails on the web (VersionError) and, with an
 the version). `IdbFactory.openOnDowngradeDelete` deletes the database
 instead.
 
+### Other tabs: version change and blocked
+
+On the web, an open at a higher version waits until every other connection
+to the database is closed: another tab, window or frame of the same origin,
+often an older version of the app. The browser asks them first with a
+`versionchange` event; one that ignores it keeps the open waiting, with no
+timeout and no error. Close the database in its `onVersionChange` listener,
+and give `open` an `onBlocked` callback to tell the user:
+
+```dart
+var db = await idbFactoryWeb.open(
+  'my_app.db',
+  version: 2,
+  onUpgradeNeeded: onUpgradeNeeded,
+  onBlocked: (event) {
+    // Another tab keeps the database open at an older version: ask the
+    // user to close it. The open completes once it is closed.
+  },
+);
+db.onVersionChange.listen((event) {
+  // Another tab opens a newer version (or deletes the database).
+  db.close();
+  // Reload the page, or tell the user.
+});
+```
+
+The stream is synchronous: close the database in the listener itself, not
+later (after an `await` or in a timer), or the other open still gets
+`blocked`. sdb does both by default, see
+[doc/sdb.md](https://github.com/tekartik/idb_shim.dart/blob/master/idb_shim/doc/sdb.md#other-tabs-version-change-and-blocked).
+The sembast implementation (io, memory) has no other connection: neither
+fires.
+
 ### Transactions
 
 A transaction covers one store or a list of stores, read-only
@@ -203,6 +236,11 @@ database (`idbExportDatabase`, `idbImportDatabase`).
   transaction: it commits in between and the next request fails.
 * Writing in a read-only transaction.
 * Opening the database for each operation: open it once and keep it.
+* On the web, raising the version of a database that another tab still
+  keeps open (an older version of the app): without an `onVersionChange`
+  listener that closes it there, and no `onBlocked` here, the open never
+  completes and the app hangs silently, on its splash screen for a Flutter
+  app. See [Other tabs: version change and blocked](#other-tabs-version-change-and-blocked).
 * Using the sembast io factory from several processes (or isolates) on the
   same file: use `idb_sqflite` then.
 * Values must be maps, lists, strings, numbers, booleans, `DateTime` or

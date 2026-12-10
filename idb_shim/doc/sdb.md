@@ -159,6 +159,57 @@ class MyAppDatabase {
 }
 ```
 
+### Other tabs: version change and blocked
+
+On the web, an open at a higher version waits until every other connection
+to the database is closed: another tab, window or frame of the same origin,
+often an older version of the app. The browser asks them first (the
+IndexedDB `versionchange` event); while one keeps the database open, the
+open is blocked, with no timeout and no error.
+
+sdb handles both sides on its own, with `SdbOpenDatabaseOptions`:
+
+* `versionChangeAction` (`SdbVersionChangeAction`): what an open database
+  does when another connection opens it at a higher version or deletes it.
+  `close` by default: it closes inside the browser event, so the other open
+  is not blocked, and `SdbDatabase.isClosed` tells it is unusable. The other
+  choices: `none` (stay open, the other waits), `closeAndReload` and
+  `closeAlertAndReload` (the page reloads on the new version, after an
+  alert for the latter).
+* `onVersionChangeRequest`: called first, with the current and the
+  requested version (`null` on a delete), to save what must be or tell the
+  user your own way. Synchronous: do not await anything to delay the close.
+* `blockedAction` (`SdbBlockedAction`): what the open does while blocked by
+  a connection that does not close (a tab of an older version of the app,
+  which does not have this code yet). `alert` by default, a blocking alert
+  asking to close the other tabs (`sdbBlockedMessage`); `none` to say it
+  your own way.
+* `onBlocked`: called first, with the database name and the requested
+  version.
+
+The open completes once the other connection closes, whatever the action.
+
+```dart
+var db = await sdbFactoryWeb.openDatabase(
+  'my_app.db',
+  options: SdbOpenDatabaseOptions(
+    version: 2,
+    schema: schema,
+    // This tab, when a newer version of the app opens the database in
+    // another tab: tell the user and reload on the new version.
+    versionChangeAction: SdbVersionChangeAction.closeAlertAndReload,
+    // While an older tab blocks this open: a banner instead of the alert.
+    blockedAction: SdbBlockedAction.none,
+    onBlocked: (event) => showCloseOtherTabsBanner(),
+  ),
+);
+```
+
+Blocking is a browser matter: the io and memory (sembast) databases have no
+other connection and never see these events. The example
+[sdb_version_change_exp](https://github.com/tekartik/idb_shim.dart/tree/master/example/sdb_version_change_exp)
+runs one app twice, in two frames, to try each option.
+
 ### Adding and Reading Data
 
 Once the database is open, you can add, read, update, and delete data.

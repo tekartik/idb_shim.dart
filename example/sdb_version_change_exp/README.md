@@ -1,8 +1,8 @@
 # sdb_version_change_exp
 
 Several apps (frames or tabs of one origin) opening the same SDB database at
-different versions: what `closeOnVersionChange`, `onVersionChangeRequest` and
-`onBlocked` of `SdbOpenDatabaseOptions` do.
+different versions: what `versionChangeAction`, `onVersionChangeRequest`,
+`blockedAction` and `onBlocked` of `SdbOpenDatabaseOptions` do.
 
 `index.html` runs the app twice, in two iframes (A and B); `app.html?app=C`
 opens it in a tab. Each app has buttons to open the database at version 1, 2
