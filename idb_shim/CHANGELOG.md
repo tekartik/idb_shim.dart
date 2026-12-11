@@ -1,5 +1,7 @@
 ## 2.11.5
 
+* Requires sembast 3.10.2: on the memory and io factories a NaN or infinite value is refused at the
+  write (on io the whole transaction holding one was lost at the next open)
 * Web: cursors step with `continue()` instead of `advance(1)`, which the browser does not prefetch:
   sdb reads (`findRecords`, index reads, `onSnapshots` refreshes) and `toRowList` about 3 times
   faster in Chrome
