@@ -56,11 +56,11 @@ An `SdbDatabase` represents a single database, which is a collection of stores. 
 
 ### Store
 
-An `SdbStore` is a container for your data, similar to a table in a relational database. Each store has a name and holds records, which are key-value pairs.
+A store is a container for your data, similar to a table in a relational database. Each store has a name and holds records, which are key-value pairs. An `SdbStoreRef<K, V>` refers to a store by its name and types its keys and values.
 
 ### Record
 
-An `SdbRecord` represents a single entry in a store. It consists of a unique key and a value. The key is used to identify the record, and the value holds the actual data.
+A record is a single entry in a store. It consists of a unique key and a value. The key is used to identify the record, and the value holds the actual data. An `SdbRecordRef` refers to a record by its key (`store.record(key)`), an `SdbRecordSnapshot` is a record read (`key` and `value`).
 
 ### Schema
 
@@ -109,18 +109,23 @@ var bookStore = SdbStoreRef<int, SdbModel>('books');
 
 ### Opening a Database
 
-To open a database, you need to provide a name, a version, and an `onVersionChange` callback to create or migrate the schema.
+To open a database, you need to provide a name and, in `SdbOpenDatabaseOptions`, a version and an `onVersionChange` callback to create or migrate the schema.
 
 ```dart
 // Open the database
-var db = await factory.openDatabase('my_database.db', version: 1,
+var db = await factory.openDatabase(
+  'my_database.db',
+  options: SdbOpenDatabaseOptions(
+    version: 1,
     onVersionChange: (event) {
-  var db = event.db;
-  if (event.oldVersion < 1) {
-    // Create the 'books' store if it doesn't exist.
-    db.createStore(bookStore);
-  }
-});
+      var db = event.db;
+      if (event.oldVersion < 1) {
+        // Create the 'books' store if it doesn't exist.
+        db.createStore(bookStore);
+      }
+    },
+  ),
+);
 
 // ... use the database ...
 
@@ -205,6 +210,12 @@ var db = await sdbFactoryWeb.openDatabase(
 );
 ```
 
+`deleteDatabase` (and what deletes first: `openDatabaseOnDowngradeDelete`,
+an import into an existing database) waits the same way while another
+connection keeps the database open (a tab with `versionChangeAction: none`,
+or a tab of an older version of the app), with no `onBlocked` and no alert:
+it completes once that connection closes.
+
 Blocking is a browser matter: the io and memory (sembast) databases have no
 other connection and never see these events. The example
 [sdb_version_change_exp](https://github.com/tekartik/idb_shim.dart/tree/master/example/sdb_version_change_exp)
@@ -237,7 +248,7 @@ print(snapshot?.value); // The record's data: {'title': 'The Hitchhiker\'s Guide
 
 ### Tracking record changes.
 
-You can track changes on a single record (current isolate or tab only)
+You can track changes on a single record. The stream sees the writes made through this database object and, on the web, those of the other tabs; not those of another connection to the same database opened in the same page or isolate.
 
 ```dart
 var recordRef = bookStore.record(key);
@@ -249,7 +260,7 @@ var subscription = recordRef.onSnapshot(db).listen((snapshot) {
 subscription.cancel();
 ```
 
-You can also track change on a store (current isolate or tab only)
+You can also track change on a store (same scope as above: this database object and, on the web, the other tabs)
 
 ```dart
 var subscription = bookStore.onSnapshots(db).listen((snapshots) {
@@ -333,7 +344,7 @@ It's always recommended to use indexes and boundaries for querying whenever poss
 
 ```dart
 // Find all books with the title 'Hamlet'.
-var filteredBooks = await bookSerialIndex.findRecords(
+var filteredBooks = await serialIndex.findRecords(
   db,
   filter: SdbFilter.equals('title', 'Hamlet'),
 );
@@ -364,4 +375,20 @@ To walk the records of a store together with the records they reference in anoth
   - `SdbTimestamp`
   - `SdbModel` (map)
 
-For compatibility, only fields with type `int` or `String` can be indexed.
+For compatibility, only fields with type `int`, `String` or `SdbTimestamp` can be indexed
+(`store.index<int>`, `index<String>`, `index<SdbTimestamp>`).
+
+To index a date, store an `SdbTimestamp` (`SdbTimestamp.fromDateTime(dateTime)`) and declare an
+`index<SdbTimestamp>`: a `DateTime` value is stored as a native date, an `SdbTimestamp` index
+does not see it (the record is missing from the index, without an error), and `index<DateTime>`
+is refused.
+
+#### Limitations
+
+- An indexed field must hold a single value (or nothing), not a list: on the web and the memory
+  / io backends a record whose indexed field holds a list makes `findRecords`,
+  `findRecordKeys`, `streamRecords` and `onSnapshots` of that index throw an `ArgumentError`
+  once their range reaches it (`count` and `iterate` work); idb_sqflite refuses the write.
+- The store name `_main` is reserved: the memory and io backends keep the database meta there
+  (a record keyed `version` or `stores` in a user store `_main` makes the database impossible to
+  open again), and on every backend an export holding a user store `_main` cannot be imported.

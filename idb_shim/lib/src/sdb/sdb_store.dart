@@ -8,8 +8,9 @@ import 'sdb_store_impl.dart';
 /// A store is a collection of records.
 /// A store has a name.
 ///
-/// A store can be created using [SdbDatabase.inTransaction] and
-/// [SdbTransactionExtension.store].
+/// A store is created when the database is opened (declared in the schema,
+/// or with `createStore` in `onVersionChange`); in a transaction,
+/// [SdbTransactionExtension.store] gives access to an existing one.
 abstract class SdbStoreRef<K extends SdbKey, V extends SdbValue> {
   /// Store definition.
   factory SdbStoreRef(String name) => SdbStoreRefImpl(name);

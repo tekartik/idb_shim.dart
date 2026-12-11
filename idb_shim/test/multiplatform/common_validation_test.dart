@@ -57,6 +57,13 @@ void defineTests() {
       expect(isValidKeyParam(''), true);
       expect(isValidKeyParam('a'), true);
       expect(isValidKeyParam(0), true);
+      // NaN is not a key in IndexedDB (DataError), the infinities are.
+      expect(isValidKeyParam(double.nan), false);
+      expect(isValidKeyParam([1, double.nan]), false);
+      expect(isValidKeyParam(double.infinity), true);
+      expect(isValidKeyParam(double.negativeInfinity), true);
+      checkKeyParamFail(double.nan);
+      checkKeyValueParamFail(key: double.nan, value: 'v');
     });
 
     test('composite checkKeyValueParam', () {

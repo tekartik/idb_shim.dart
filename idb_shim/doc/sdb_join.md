@@ -284,7 +284,9 @@ A join is resolved in one of two ways, transparently:
   joined record, a record being read once for the whole iteration however many
   source records point at it.
 
-Both paths hand out exactly the same rows, in the same order.
+Both paths hand out the same rows, in the same order, except in the cases
+listed in [Known issues](#known-issues) (an `SdbTimestamp` join key, a join
+key of another type than the target key).
 
 ### Index the join key path
 
@@ -328,10 +330,23 @@ the `json_extract` path only — when sqlite has no json1 functions (compiled in
 by default only since sqlite 3.38, so an older android system sqlite can be
 missing them). Neither indexed path needs json1 at all.
 
-Known issue: in the generic path, a join through a target index on several
-fields (`index2`...) or on an `SdbTimestamp` field throws a `TypeError` (the
-raw index key is looked up instead of the typed one); join on a single field
-index of `String` or `int` keys meanwhile.
+### Known issues
+
+Join on a single field index of `String` or `int` keys meanwhile:
+
+- A target index on several fields (`index2`...): the generic path throws a
+  `TypeError` (the raw index key is looked up instead of the typed one).
+- A join key that is an `SdbTimestamp`:
+  - with a store source (`asJoinSourceAt('ts')`), the generic path matches
+    but the native (idb_sqflite) path silently matches nothing (every row has
+    no joined record);
+  - with an index source, the native path matches and the generic path
+    throws a `TypeError`.
+- A source record whose join key is not of the target key type (a `String`
+  `"12"` where the target key is an `int`): the generic path throws a
+  `TypeError` for the whole join, the native path gives that row no match.
+- `row.joinKey` is an `SdbTimestamp` on one path and the raw stored value on
+  the other.
 
 Two records can share an index key, and the order of such a tie is not
 specified: an index cursor sorts on the index key alone, so iterating an index

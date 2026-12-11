@@ -37,7 +37,6 @@ void defineTests(TestContext ctx) {
   final isIdbSqflite = _isIdbSqflite(ctx);
   final isSembastJdb =
       ctx is SembastTestContext && ctx.sdbFactory is DatabaseFactoryJdb;
-  final isLogger = factory is IdbFactoryLogger;
 
   Future<List<Object>> getAll(Database db, String storeName) async {
     var txn = db.transaction(storeName, idbModeReadOnly);
@@ -233,35 +232,29 @@ void defineTests(TestContext ctx) {
           : null,
     );
 
-    test(
-      'transaction on a closed database fails',
-      () async {
-        var dbName = ctx.dbName;
-        await factory.deleteDatabase(dbName);
-        var db = await factory.open(
-          dbName,
-          version: 1,
-          onUpgradeNeeded: (e) => e.database.createObjectStore('s'),
-        );
-        db.close();
-        Future<void> read() async {
-          var txn = db.transaction('s', idbModeReadOnly);
-          await txn.objectStore('s').getObject(1);
-        }
+    test('transaction on a closed database fails', () async {
+      var dbName = ctx.dbName;
+      await factory.deleteDatabase(dbName);
+      var db = await factory.open(
+        dbName,
+        version: 1,
+        onUpgradeNeeded: (e) => e.database.createObjectStore('s'),
+      );
+      db.close();
+      Future<void> read() async {
+        var txn = db.transaction('s', idbModeReadOnly);
+        await txn.objectStore('s').getObject(1);
+      }
 
-        Object? error;
-        try {
-          await read().timeout(const Duration(seconds: 10));
-        } catch (e) {
-          error = e;
-        }
-        expect(error, isNotNull);
-        expect(error, isNot(isA<TimeoutException>()));
-      },
-      skip: isLogger
-          ? 'the idb_shim logger getObject returns the error as the value (level 3 review finding)'
-          : null,
-    );
+      Object? error;
+      try {
+        await read().timeout(const Duration(seconds: 10));
+      } catch (e) {
+        error = e;
+      }
+      expect(error, isNotNull);
+      expect(error, isNot(isA<TimeoutException>()));
+    });
 
     test(
       'aborted transaction nobody waits for is not an uncaught error',

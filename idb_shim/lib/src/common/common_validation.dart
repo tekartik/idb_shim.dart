@@ -17,8 +17,12 @@ bool isValidKeyParam(Object? key) {
   if (key == null) {
     return false;
   }
-  if (key is String || key is num) {
+  if (key is String) {
     return true;
+  }
+  if (key is num) {
+    // NaN is not a valid key in IndexedDB (DataError), the infinities are.
+    return !key.isNaN;
   }
   if (key is List && key.isNotEmpty) {
     final keyList = key;

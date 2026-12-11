@@ -86,9 +86,9 @@ class ObjectStoreLogger extends ObjectStore {
           log('get(${_debugSafeKey(key)}: ${_debugSafeValue(value)}');
           return value;
         })
-        .onError((err, st) {
-          log('get(${_debugSafeKey(key)}) failed $err');
-          return err;
+        .onError<Object>((e, st) {
+          err('get(${_debugSafeKey(key)}) failed $e');
+          Error.throwWithStackTrace(e, st);
         });
   }
 
@@ -184,9 +184,9 @@ class ObjectStoreLogger extends ObjectStore {
           log('getKey(${_debugSafeKey(key)}: ${_debugSafeValue(keyFound)}');
           return keyFound;
         })
-        .onError((err, st) {
-          log('get(${_debugSafeKey(key)}) failed $err');
-          return err;
+        .onError<Object>((e, st) {
+          err('getKey(${_debugSafeKey(key)}) failed $e');
+          Error.throwWithStackTrace(e, st);
         });
   }
 }

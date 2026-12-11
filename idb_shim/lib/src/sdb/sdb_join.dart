@@ -764,8 +764,9 @@ class SdbJoinRunner<
   /// Source iteration order.
   bool? get descending => options.descending;
 
-  /// Rows read per query through a native join.
-  int get chunkSize => joinOptions.chunkSize;
+  /// Rows read per query through a native join (at least 1: 0 would end the
+  /// native join before its first row).
+  int get chunkSize => max(1, joinOptions.chunkSize);
 
   /// The source range, resolved once the codec is known.
   final idb.KeyRange? Function(SdbCodec codec) rangeOf;

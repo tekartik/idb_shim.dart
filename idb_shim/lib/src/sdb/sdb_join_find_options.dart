@@ -14,8 +14,11 @@ const sdbJoinIterateChunkSize = 200;
 /// two sides are joined.
 class SdbJoinFindOptions {
   /// Join options.
+  ///
+  /// [chunkSize], when set, must be positive.
   const SdbJoinFindOptions({bool? distinct, bool? inner, int? chunkSize})
-    : distinct = distinct ?? false,
+    : assert(chunkSize == null || chunkSize > 0, 'chunkSize must be > 0'),
+      distinct = distinct ?? false,
       inner = inner ?? false,
       chunkSize = chunkSize ?? sdbJoinIterateChunkSize;
 
@@ -34,7 +37,7 @@ class SdbJoinFindOptions {
 
   /// Rows read per query when the implementation joins natively.
   ///
-  /// Defaults to [sdbJoinIterateChunkSize].
+  /// Defaults to [sdbJoinIterateChunkSize]. A value below 1 is read as 1.
   final int chunkSize;
 
   @override

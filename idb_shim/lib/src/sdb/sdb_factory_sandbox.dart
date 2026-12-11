@@ -13,7 +13,9 @@ extension SdbFactorySandboxExtension on SdbFactory {
   /// If the factory is already a sandbox, the tree is sanitized (i.e. never 2
   /// levels of sandboxing).
   ///
-  /// Works with any [SdbFactory] implementation (io, memory, web).
+  /// Works with any idb based [SdbFactory] (io, memory, web, idb_sqflite);
+  /// a factory that is not idb based gets a `TypeError`. The same for
+  /// `fullPath` and [pathContext].
   SdbFactory sandbox({required String path}) {
     var self = this;
     if (self is _SdbFactorySandbox) {

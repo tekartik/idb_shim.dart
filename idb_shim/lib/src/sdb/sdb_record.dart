@@ -23,8 +23,7 @@ extension SdbRecordRefExtension<K extends SdbKey, V extends SdbValue>
     on SdbRecordRef<K, V> {
   /// Get a single record snapshot.
   ///
-  /// If the record does not exist, the snapshot will have `exists` set to
-  /// `false`.
+  /// Returns null when the record does not exist.
   Future<SdbRecordSnapshot<K, V>?> get(SdbClient client) =>
       impl.getImpl(client);
 

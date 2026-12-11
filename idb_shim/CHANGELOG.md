@@ -1,3 +1,18 @@
+## 2.11.5
+
+* Web: cursors step with `continue()` instead of `advance(1)`, which the browser does not prefetch:
+  sdb reads (`findRecords`, index reads, `onSnapshots` refreshes) and `toRowList` about 3 times
+  faster in Chrome
+* The logger factory rethrows the error of a failed `getObject` / `getKey` (it returned the error as
+  the value read)
+* NaN is not a valid key (as in IndexedDB; it broke the store on idb_sqflite)
+* wasm: Infinity and NaN values are read back as is (a record holding one could not be read)
+* sdb: `SdbJoinFindOptions.chunkSize` must be positive (0 returned no row on idb_sqflite)
+* Documentation: sdb iterate rewritten (what a row offers, `update` replaces the whole value), join
+  path differences, known limitations (the `_main` store on memory / io, a list in an indexed
+  field, `DateTime` against `SdbTimestamp` indexes, read only values, `DateTime` keys), skill and
+  dartdoc fixes
+
 ## 2.11.4+1
 
 * jdb (sembast over IndexedDB, used by sembast_web): the writes of a transaction are issued in

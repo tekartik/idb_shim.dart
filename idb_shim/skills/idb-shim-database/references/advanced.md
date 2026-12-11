@@ -98,10 +98,12 @@ Do not use these on the web or with `idb_sqflite`; check
 
 * Cursor directions `nextunique`/`prevunique` are not supported.
 * `Cursor.source` is not available.
-* `Index.get` supports a key, not a `KeyRange`.
-* `onBlocked` is not raised; other connections get errors on their next
-  call instead.
-* With `autoIncrement`, an explicit key must be an int.
+* `onBlocked` and `onVersionChange` never fire: a stale connection keeps
+  working on the old schema (it can still write into a store that an upgrade
+  by another connection deleted).
+* With `autoIncrement`, an explicit key that is not an int (a `String`, a
+  `double`) is accepted but not taken into account by the key generator (on
+  idb_sqflite an `autoIncrement` store only takes int keys).
 
 ## Value and key types
 
@@ -122,6 +124,12 @@ Do not use these on the web or with `idb_sqflite`; check
 `DatabaseReadOnlyError`, `DatabaseStoreNotFoundError`,
 `DatabaseIndexNotFoundError`, `DatabaseTransactionStoreNotFoundError`,
 `DatabaseNoKeyError`, `DatabaseInvalidKeyError`; `DatabaseException` (an
-`Exception`) for other failures. Native DOM exceptions are converted to
-`DatabaseError` with the DOM message text (for example
+`Exception`) for other failures. Native DOM exceptions of a request are
+converted to `DatabaseError` with the DOM message text (for example
 `ConstraintError: ...` on a duplicate `add`).
+
+Exceptions to that rule: a missing index (`store.index('missing')`) is an
+`ArgumentError` on the sembast and sqflite backends and a raw JS error on the
+web (`DatabaseIndexNotFoundError` is thrown by `deleteIndex` only); a
+transaction on a closed sembast (io, memory) database throws a sembast
+`DatabaseException` (`[3] database is closed`).

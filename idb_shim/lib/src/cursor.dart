@@ -21,14 +21,14 @@ abstract class IdbCursor {
   /// outside its range, this is set to undefined. The cursor's key can be
   /// any data type
   ///
-  /// idb_shim: specific - key must be num or String
+  /// idb_shim: a valid key: a num, a String or a list (array key) of those.
   Object get key;
 
   /// returns the cursor's current effective key. If the cursor is currently
   /// being iterated or has iterated outside its range, this is set to undefined.
   /// The cursor's primary key can be any data type.
   ///
-  /// idb_shim: specific - key must be num or String
+  /// idb_shim: a valid key: a num, a String or a list (array key) of those.
   Object get primaryKey;
 
   /// returns the direction of traversal of the cursor (set using
@@ -40,10 +40,8 @@ abstract class IdbCursor {
   /// sets the number times a cursor should move its position forward.
   void advance(int count);
 
-  /// advances the cursor to the next position along its direction, to the item
-  /// whose key matches the optional key parameter. If no key is specified,
-  /// the cursor advances to the immediate next position, based on the its
-  /// direction.
+  /// advances the cursor to the immediate next position along its direction
+  /// (IndexedDB `continue()` without a key).
   void next();
 
   /// updates the value at the current position of the cursor in the object
@@ -52,7 +50,8 @@ abstract class IdbCursor {
   Future<void> update(Object value);
 
   /// deletes the record at the cursor's position, without changing the cursor's
-  /// position. Once the record is deleted, the cursor's value is set to null.
+  /// position. The cursor's value is unchanged: an [update] that follows
+  /// creates the record again.
   Future<void> delete();
 }
 

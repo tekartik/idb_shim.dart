@@ -286,5 +286,17 @@ void main() {
       expect(dartAnyInt, 1);
       expect(dartAnyInt, isA<int>());
     });
+    test('non finite num', () {
+      // A record holding one (written by a dart2js build) must stay readable
+      // by a dart2wasm build.
+      expect(wasmDartifyNum(double.infinity.toJS), double.infinity);
+      expect(
+        wasmDartifyNum(double.negativeInfinity.toJS),
+        double.negativeInfinity,
+      );
+      expect(wasmDartifyNum(double.nan.toJS), isNaN);
+      expect(double.infinity.toJS.toDartNum, double.infinity);
+      expect(double.nan.toJS.toDartNum, isNaN);
+    });
   });
 }

@@ -11,6 +11,11 @@ extension SdbFactoryLoggerExtension on SdbFactory {
   ///
   /// sdbFactory = sdbFactory.debugWrapInLogger()
   ///
+  /// Idb based factories only. On idb_sqflite the logged factory runs the
+  /// generic (cursor) paths of the queries and joins, not the native sql
+  /// ones: a difference specific to the native paths does not show under the
+  /// logger.
+  ///
   /// [maxLogCount] optional, warning global setting
   @doNotSubmit
   SdbFactory debugWrapInLogger({

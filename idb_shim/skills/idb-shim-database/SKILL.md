@@ -170,11 +170,17 @@ Future<void> run(IdbFactory factory) async {
 
 ### Errors
 
-* Failures are `DatabaseError` subclasses (`DatabaseReadOnlyError`,
-  `DatabaseStoreNotFoundError`, `DatabaseIndexNotFoundError`,
-  `DatabaseNoKeyError`, `DatabaseInvalidKeyError`) or `DatabaseException`;
-  native browser errors are wrapped in `DatabaseError` with the DOM message.
-  Catch `DatabaseError` (an `Error`) explicitly when you want to recover.
+* Failures are mostly `DatabaseError` subclasses (`DatabaseReadOnlyError`,
+  `DatabaseStoreNotFoundError`, `DatabaseNoKeyError`,
+  `DatabaseInvalidKeyError`) or `DatabaseException`; native browser errors
+  of a request are wrapped in `DatabaseError` with the DOM message. Catch
+  `DatabaseError` (an `Error`) explicitly when you want to recover.
+* Not every failure is one: `store.index('missing')` throws an
+  `ArgumentError` on the sembast and sqflite backends and a raw JS error on
+  the web (`DatabaseIndexNotFoundError` only comes from `deleteIndex`), and
+  a transaction on a closed sembast (io, memory) database throws a sembast
+  `DatabaseException` (`[3] database is closed`). Check
+  `objectStore.indexNames` before asking for an index that may be missing.
 
 ## Examples
 

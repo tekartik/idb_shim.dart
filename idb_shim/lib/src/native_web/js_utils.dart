@@ -173,6 +173,10 @@ extension IDBJsifyExtension on Object {
 /// See https://github.com/dart-lang/sdk/issues/55203#issuecomment-2003246663
 num wasmDartifyNum(JSNumber value) {
   final jsDouble = value.toDartDouble;
+  // Infinity and NaN have no int value (truncate() throws).
+  if (!jsDouble.isFinite) {
+    return jsDouble;
+  }
   final jsInt = jsDouble.truncate();
   return (jsInt.toDouble() == jsDouble) ? jsInt : jsDouble;
 }

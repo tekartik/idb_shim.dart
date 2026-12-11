@@ -73,6 +73,15 @@ Future<void> run(SdbFactory factory) async {
   `SdbTimestamp.fromDateTime(dt)`, `toDateTime()`). Those two are encoded by
   the default `SdbCodec.defaultCodec`; pass `codec: SdbCodec.none` in
   `SdbOpenDatabaseOptions` to store raw data only.
+* To index a date, store an `SdbTimestamp` and declare an
+  `index<SdbTimestamp>`: a `DateTime` value is stored as a native date that
+  an `SdbTimestamp` index does not see (the record is silently missing from
+  it), and `index<DateTime>` is refused.
+* An indexed field holds one value, not a list: a list there makes the index
+  queries (`findRecords`, `findRecordKeys`, `streamRecords`, `onSnapshots`)
+  throw on the web, memory and io, and idb_sqflite refuses the write. Never
+  name a store `_main` (reserved by the memory and io backends, and by the
+  export format).
 * `store.record(key)` is a `SdbRecordRef` (no I/O). `store.records(keys)`
   gives a list of them.
 
@@ -148,7 +157,10 @@ Every store/record/index method takes a `SdbClient` first: pass the
   `SdbFilter.greaterThan`, `SdbFilter.inList`, `SdbFilter.matches`,
   `SdbFilter.and([...])`, `SdbFilter.or([...])`, `SdbFilter.custom((record)
   => ...)`). It runs **in memory** after boundaries, so combine it with
-  boundaries or an index on large stores. Not supported by `findRecordKeys`.
+  boundaries or an index on large stores. `findRecordKeys` takes it through
+  `options: SdbFindOptions(filter: ...)` (and `index.findRecordKeys(client,
+  filter: ...)`); `store.findRecordKeys` has no `filter:` parameter of its
+  own.
 
 ### Indexes
 

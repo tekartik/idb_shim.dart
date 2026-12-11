@@ -257,7 +257,8 @@ extension SdbFactoryPrvExtension on SdbFactory {
 extension SdbFactoryExtension on SdbFactory {
   SdbFactoryIdb get _factoryIdb => factoryIdb;
 
-  /// Get the underlying idbFactory.
+  /// Get the underlying idbFactory (idb based factories only: a factory
+  /// that is not idb based gets a `TypeError`).
   IdbFactory get idbFactory => _factoryIdb.idbFactory;
 
   /// Open a database, deleting it on downgrade.

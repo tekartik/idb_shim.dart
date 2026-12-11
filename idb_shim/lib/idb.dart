@@ -51,10 +51,8 @@ abstract class Transaction {
   /// returns an object store that has already been added to the scope of this
   /// transaction.
   ///
-  /// Every call to this method on the same transaction object, with the same
-  /// name, returns the same IDBObjectStore instance. If this method is called
-  /// on a different transaction object, a different [ObjectStore] instance
-  /// is returned.
+  /// Each call may return a new [ObjectStore] wrapper: compare stores by
+  /// [ObjectStore.name], not by identity.
   ObjectStore objectStore(String name);
 
   /// complete when the transaction is done
@@ -219,7 +217,7 @@ abstract class Database {
   /// [Transaction.objectStore] method, which you can use to access your object
   /// store.
   ///
-  /// [mode] can be readonly (idbModeReadOnly), the default or readwrite (idbModeReadWrite)
+  /// [mode] is readonly ([idbModeReadOnly]) or readwrite ([idbModeReadWrite]).
   Transaction transaction(Object storeNameOrStoreNames, String mode);
 
   /// helper for transaction on list of object stores
@@ -322,8 +320,8 @@ abstract class Index {
   /// specified parameter or all objects in the index if no parameters are given.
   Future<List<Object>> getAllKeys([Object? query, int? count]);
 
-  /// returns the key path of the current index. If null, this index is not
-  /// auto-populated.
+  /// returns the key path of the current index: a String, or a list of
+  /// Strings for an array key path.
   Object get keyPath;
 
   /// states whether the index allows duplicate keys or not.
@@ -484,8 +482,8 @@ abstract class IdbFactory {
 
   /// performs the deletion operation asynchronously.
   ///
-  ///  Will trigger an upgradedneeded event and, if any other tabs have open
-  ///  connections to the database, a blocked event.
+  ///  Will trigger a versionchange event in the other open connections and,
+  ///  if any of them stays open, a blocked event.
   Future<IdbFactory> deleteDatabase(
     String name, {
     OnBlockedFunction? onBlocked,
